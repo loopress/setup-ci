@@ -1,1 +1,3 @@
-The smallest Loopress project, deployed by the `deploy-action` job of `.github/workflows/ci.yml` to the WordPress the main action boots on the runner. It checks that `deploy/action.yml` runs end to end: CLI install, config restore, drift guard, `lps push`, `lps diff`.
+A minimal Loopress project, deployed by the `deploy-action` job of `.github/workflows/ci.yml` to the WordPress the main action boots on the runner. It checks that `deploy/action.yml` runs end to end: CLI install, config restore, drift guard, `lps push`, `lps diff`.
+
+It pins one small WordPress.org plugin, like a real project. Without any plugin, `lps diff` reports a Composer difference right after the push (the site writes `"require": {}` and a lock the project doesn't have), a CLI bug tracked in the Loopress backlog ("Empty Project Composer Drift"). Don't commit the site's composer files here to hide it: they pin the PHP version of the Docker image.

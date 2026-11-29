@@ -1,3 +1,6 @@
 {
-  "$schema": "https://www.loopress.dev/schema/project-config.json"
+  "$schema": "https://www.loopress.dev/schema/project-config.json",
+  "plugins": {
+    "hello-dolly": "1.7.2"
+  }
 }
