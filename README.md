@@ -134,7 +134,7 @@ test:
 
 ## GitHub Actions deploy
 
-`loopress/setup-ci/deploy` does the whole deploy, in the same order as the GitLab `.loopress-deploy`: install the CLI, restore the site credentials, run the drift guard (with `github.event.before` as baseline, fetched by the action when the checkout is shallow), `lps push --env <env> --yes`, then `lps diff --env <env> --json` to verify. `concurrency` keeps two runs from deploying to the same environment at once.
+`loopress/setup-ci/deploy` does the whole deploy, in the same order as the GitLab `.loopress-deploy`: install the CLI, restore the site credentials, run the drift guard (with `github.event.before` as baseline, fetched by the action when the checkout is shallow), `lps push --env <env> --yes`, then `lps diff --env <env> --json` to verify. The action uses the Node.js of the runner and fails early if it is older than 22, so select it with `actions/setup-node` first. `concurrency` keeps two runs from deploying to the same environment at once.
 
 ```yaml
 name: Deploy
@@ -153,6 +153,9 @@ jobs:
     environment: production
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - uses: loopress/setup-ci/deploy@v1
         with:
           env: production

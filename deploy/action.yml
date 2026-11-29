@@ -29,7 +29,12 @@ runs:
       shell: bash
       env:
         CLI_VERSION: ${{ inputs.cli-version }}
-      run: npm install -g "@loopress/cli@${CLI_VERSION:-latest}"
+      run: |
+        if ! command -v node >/dev/null 2>&1 || [ "$(node -p 'process.versions.node.split(".")[0]')" -lt 22 ]; then
+          echo "Loopress CLI needs Node.js 22 or later (found: $(node -v 2>/dev/null || echo none)). Add actions/setup-node with node-version: 22 before this action." >&2
+          exit 1
+        fi
+        npm install -g "@loopress/cli@${CLI_VERSION:-latest}"
 
     - name: Restore site credentials
       shell: bash
