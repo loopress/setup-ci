@@ -63,11 +63,15 @@ jobs:
       - name: Use the test project as the repository root
         run: cp -R test/deploy-project/. .
 
+      # The site is fresh, so the previous commit was never deployed to it: the drift guard would
+      # report everything that commit had as an outside edit (its documented false alarm). The
+      # guard has its own tests (drift-guard job); here it checks the skip input instead.
       - name: Deploy
         uses: ./deploy
         with:
           env: local
           config: ${{ steps.config.outputs.json }}
+          skip-drift-guard: "true"
 
       - name: The pushed option is on the site
         run: |
