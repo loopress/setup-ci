@@ -1,0 +1,1 @@
+The smallest Loopress project, deployed by the `deploy-action` job of `.github/workflows/ci.yml` to the WordPress the main action boots on the runner. It checks that `deploy/action.yml` runs end to end: CLI install, config restore, drift guard, `lps push`, `lps diff`.
