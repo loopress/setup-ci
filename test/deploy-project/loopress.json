@@ -1,6 +1,6 @@
 {
   "$schema": "https://www.loopress.dev/schema/project-config.json",
   "plugins": {
-    "hello-dolly": "1.7.2"
+    "classic-editor": "1.7.0"
   }
 }
