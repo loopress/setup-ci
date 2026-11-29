@@ -16,7 +16,7 @@ services:
       start_period: 30s
 
   wordpress:
-    image: wordpress:${LOOPRESS_WP_VERSION:-latest}
+    image: wordpress:${LOOPRESS_WP_TAG:-latest}
     depends_on:
       mysql:
         condition: service_healthy

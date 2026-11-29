@@ -14,7 +14,10 @@ spec:
     - docker:28-dind
   variables:
     DOCKER_TLS_CERTDIR: "/certs"
-    LOOPRESS_WP_VERSION: "latest"
+    # Empty: `runtime` in loopress.json, then latest. Set to override.
+    LOOPRESS_WP_VERSION: ""
+    LOOPRESS_PHP_VERSION: ""
+    LOOPRESS_PROJECT_FILE: "$CI_PROJECT_DIR/loopress.json"
     LOOPRESS_WP_PORT: "8080"
     LOOPRESS_WP_HOST: "docker"
     LOOPRESS_CONFIG_TEMPLATE: "/tmp/loopress-config.json"
@@ -33,6 +36,7 @@ spec:
       BASE_URL="https://raw.githubusercontent.com/loopress/setup-ci/$[[ inputs.version ]]"
       curl -fsSL "$BASE_URL/docker/compose.yml" -o /tmp/loopress-compose.yml
       curl -fsSL "$BASE_URL/scripts/start-wordpress.sh" -o /tmp/loopress-start.sh
+      curl -fsSL "$BASE_URL/scripts/resolve-wp-image.sh" -o /tmp/loopress-resolve.sh
       curl -fsSL "$BASE_URL/scripts/setup-wordpress.sh" -o /tmp/loopress-setup.sh
       curl -fsSL "$BASE_URL/scripts/restore-wordpress.sh" -o /tmp/loopress-restore.sh
       curl -fsSL "$BASE_URL/scripts/setup-loopress.sh" -o /tmp/loopress-cli.sh
