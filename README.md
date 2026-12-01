@@ -162,7 +162,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - uses: loopress/setup-ci/deploy@v1
+      - uses: loopress/setup-ci/deploy@main
         with:
           env: production
           config: ${{ secrets.LOOPRESS_CONFIG }}
