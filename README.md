@@ -140,7 +140,7 @@ test:
 
 ## GitHub Actions deploy
 
-Same order as the GitLab template: guard, push, verify. `fetch-depth: 0` gives the guard the previous commit (`github.event.before`), and `concurrency` keeps two runs from deploying to the same environment at once.
+`loopress/setup-ci/deploy` does the whole deploy, in the same order as the GitLab `.loopress-deploy`: install the CLI, restore the site credentials, run the drift guard (with `github.event.before` as baseline, fetched by the action when the checkout is shallow), `lps push --env <env> --yes`, then `lps diff --env <env> --json` to verify. The action uses the Node.js of the runner and fails early if it is older than 22, so select it with `actions/setup-node` first. `concurrency` keeps two runs from deploying to the same environment at once.
 
 ```yaml
 name: Deploy
@@ -156,29 +156,27 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    environment: production
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
-      - run: npm install -g @loopress/cli
-      - name: Restore site credentials
-        env:
-          LOOPRESS_CONFIG: ${{ secrets.LOOPRESS_CONFIG }}
-        run: |
-          mkdir -p ~/.config/loopress
-          printf '%s' "$LOOPRESS_CONFIG" > ~/.config/loopress/config.json
-      - name: Drift guard
-        env:
-          LOOPRESS_SKIP_DRIFT_GUARD: ${{ vars.LOOPRESS_SKIP_DRIFT_GUARD }}
-        run: |
-          curl -fsSL https://raw.githubusercontent.com/loopress/setup-ci/v1/scripts/drift-guard.sh -o /tmp/drift-guard.sh
-          bash /tmp/drift-guard.sh production "${{ github.event.before }}"
-      - run: lps push --env production --yes
-      - run: lps diff --env production
+          node-version: 22
+      - uses: loopress/setup-ci/deploy@v1
+        with:
+          env: production
+          config: ${{ secrets.LOOPRESS_CONFIG }}
 ```
+
+| Input | Description | Default |
+|-------|-------------|---------|
+| `env` | Environment to deploy to (`--env`) | required |
+| `config` | The `config.json` export of that one environment (same shape as [`templates/loopress-config.json`](templates/loopress-config.json)), stored as a secret | required |
+| `token` | `LOOPRESS_TOKEN`, only for best-effort cloud features | |
+| `cli-version` | Version of `@loopress/cli` to install | `latest` |
+| `skip-drift-guard` | `true` skips the drift guard for one run | `false` |
+
+The action passes `--yes` because the job is the confirmation: put the job behind a GitHub `environment` with required reviewers (`environment: production` above) so a person approves every production deploy.
 
 A merge request or pull request preview is one step: `lps diff --env production --json || true`.
 

@@ -1,0 +1,6 @@
+{
+  "autoload": "on",
+  "name": "blogdescription",
+  "readonly": false,
+  "value": "Deployed by the setup-ci deploy action test"
+}

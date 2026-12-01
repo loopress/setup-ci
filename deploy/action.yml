@@ -1,0 +1,76 @@
+name: "Loopress Deploy"
+description: "Deploy the repository to a real WordPress site with Loopress: drift guard, lps push, then lps diff to verify"
+
+branding:
+  icon: "upload-cloud"
+  color: "blue"
+
+inputs:
+  env:
+    description: "Loopress environment to deploy to (--env)."
+    required: true
+  config:
+    description: "Content of the config.json export of this one environment (store it as a secret, e.g. secrets.LOOPRESS_CONFIG). It carries the site's URL and credentials."
+    required: true
+  token:
+    description: "Loopress cloud token, exported as LOOPRESS_TOKEN. Optional: no token is required to push. Only used by best-effort cloud features."
+    required: false
+  cli-version:
+    description: "Version of @loopress/cli to install."
+    default: "latest"
+  skip-drift-guard:
+    description: "Set to true to skip the pre-deploy drift guard for this run."
+    default: "false"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Install Loopress CLI
+      shell: bash
+      env:
+        CLI_VERSION: ${{ inputs.cli-version }}
+      run: |
+        if ! command -v node >/dev/null 2>&1 || [ "$(node -p 'process.versions.node.split(".")[0]')" -lt 22 ]; then
+          echo "Loopress CLI needs Node.js 22 or later (found: $(node -v 2>/dev/null || echo none)). Add actions/setup-node with node-version: 22 before this action." >&2
+          exit 1
+        fi
+        npm install -g "@loopress/cli@${CLI_VERSION:-latest}"
+
+    - name: Restore site credentials
+      shell: bash
+      env:
+        LOOPRESS_CONFIG: ${{ inputs.config }}
+      run: |
+        if [ -z "$LOOPRESS_CONFIG" ]; then
+          echo "The config input is empty: store the environment's config.json export as a secret and pass it." >&2
+          exit 1
+        fi
+        mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/loopress"
+        printf '%s' "$LOOPRESS_CONFIG" > "${XDG_CONFIG_HOME:-$HOME/.config}/loopress/config.json"
+
+    # drift-guard.sh fetches the baseline commit itself when the checkout is shallow.
+    - name: Drift guard
+      shell: bash
+      env:
+        LOOPRESS_ENV: ${{ inputs.env }}
+        BEFORE_SHA: ${{ github.event.before }}
+        SKIP_DRIFT_GUARD: ${{ inputs.skip-drift-guard }}
+      run: |
+        if [ "$SKIP_DRIFT_GUARD" = "true" ]; then
+          export LOOPRESS_SKIP_DRIFT_GUARD=1
+        fi
+        bash "$GITHUB_ACTION_PATH/../scripts/drift-guard.sh" "$LOOPRESS_ENV" "$BEFORE_SHA"
+
+    # --yes: the job is the confirmation. Put it behind a GitHub environment with required reviewers.
+    - name: Push
+      shell: bash
+      env:
+        LOOPRESS_ENV: ${{ inputs.env }}
+        LOOPRESS_TOKEN: ${{ inputs.token }}
+      run: lps push --env "$LOOPRESS_ENV" --yes
+
+    - name: Verify
+      shell: bash
+      env:
+        LOOPRESS_ENV: ${{ inputs.env }}
+      run: lps diff --env "$LOOPRESS_ENV" --json
