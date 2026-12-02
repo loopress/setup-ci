@@ -56,18 +56,16 @@ spec:
 
 .loopress-deploy:
   image: node:24-alpine
-  # Two pipelines never deploy to the same environment at once: the guard of the second one runs
-  # after the first deploy landed.
+  # Two pipelines never deploy to the same environment at once: the outside change check of the
+  # second one runs after the first deploy landed.
   resource_group: loopress-$LOOPRESS_ENV
   variables:
     LOOPRESS_ENV: "staging"
     # Set to "false" to skip `npm install -g @loopress/cli`
     LOOPRESS_INSTALL_CLI: "true"
-    # The drift guard needs the previous commit
-    GIT_DEPTH: "0"
   before_script:
-    - apk add --no-cache bash curl git jq
-    - '[ "$LOOPRESS_INSTALL_CLI" = "false" ] || npm install -g @loopress/cli'
+    - apk add --no-cache bash curl git
+    - '[ "$LOOPRESS_INSTALL_CLI" = "false" ] || npm install -g "@loopress/cli@>=0.38.0"'
     # LOOPRESS_CONFIG is a File-type CI/CD variable holding the config.json export of one
     # environment (see https://docs.loopress.dev/ci/): it carries the real site's URL and
     # credentials, which a fresh deploy container has no other way to know.
@@ -75,11 +73,9 @@ spec:
       CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/loopress"
       mkdir -p "$CONFIG_DIR"
       cp "$LOOPRESS_CONFIG" "$CONFIG_DIR/config.json"
-    - curl -fsSL "https://raw.githubusercontent.com/loopress/setup-ci/$[[ inputs.version ]]/scripts/drift-guard.sh" -o /tmp/loopress-drift-guard.sh
   # No LOOPRESS_TOKEN is required to push; it is only read by best-effort cloud features.
   script:
-    # Fails when a wp-admin edit would be overwritten. LOOPRESS_SKIP_DRIFT_GUARD=1 skips it.
-    - bash /tmp/loopress-drift-guard.sh "$LOOPRESS_ENV" "$CI_COMMIT_BEFORE_SHA"
+    - '[ -z "$LOOPRESS_SKIP_DRIFT_GUARD" ] || echo "LOOPRESS_SKIP_DRIFT_GUARD no longer does anything: the CLI refuses to overwrite a change made on the site outside Loopress. Pass --overwrite to override it." >&2'
     - lps push --env "$LOOPRESS_ENV" --yes
     - lps diff --env "$LOOPRESS_ENV"
 
