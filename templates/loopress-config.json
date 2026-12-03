@@ -9,7 +9,7 @@
         "local": {
           "addedAt": "${ADDED_AT}",
           "name": "local",
-          "token": "admin:${APP_PASSWORD}",
+          "appPassword": "admin:${APP_PASSWORD}",
           "type": "local",
           "url": "http://${WP_HOST}:${WP_PORT}"
         }
