@@ -1,5 +1,5 @@
 name: "Loopress Setup"
-description: "Bootstrap a WordPress instance and apply Loopress configuration"
+description: "Bootstrap a WordPress site and apply Loopress configuration"
 
 branding:
   icon: "zap"
@@ -7,7 +7,7 @@ branding:
 
 inputs:
   token:
-    description: "Loopress cloud token, exported as LOOPRESS_TOKEN for later steps. Optional: no token is required to push, in CI or to real sites. Only used by best-effort cloud features."
+    description: "Loopress account token, exported as LOOPRESS_TOKEN for later steps. Optional: no token is required to push, in CI or to real sites. Only used by best-effort cloud features."
     required: false
   wp-version:
     description: "WordPress version (for example 6.6). Defaults to `runtime.wordpress` in loopress.json, then latest."
@@ -15,9 +15,12 @@ inputs:
   php-version:
     description: "PHP version (for example 8.1). Defaults to `runtime.php` in loopress.json, then the PHP of the WordPress image."
     default: ""
+  project-id:
+    description: "Loopress project ID. Defaults to `ci`."
+    default: ""
   site-id:
-    description: "Loopress site ID"
-    default: "ci"
+    description: "Deprecated, use `project-id`."
+    default: ""
   port:
     description: "WordPress port on the runner"
     default: "8080"
@@ -43,11 +46,16 @@ runs:
         LOOPRESS_COMPOSE_FILE: ${{ github.action_path }}/docker/compose.yml
       run: bash $GITHUB_ACTION_PATH/scripts/start-wordpress.sh
 
+    - name: Warn about deprecated inputs
+      if: inputs.site-id != ''
+      shell: bash
+      run: echo "::warning::The 'site-id' input is deprecated, use 'project-id' instead."
+
     - name: Install WordPress
       shell: bash
       env:
         LOOPRESS_WP_PORT: ${{ inputs.port }}
-        LOOPRESS_SITE_ID: ${{ inputs.site-id }}
+        LOOPRESS_SITE_ID: ${{ inputs.project-id || inputs.site-id || 'ci' }}
         LOOPRESS_COMPOSE_FILE: ${{ github.action_path }}/docker/compose.yml
         GITHUB_TOKEN: ${{ github.token }}
       run: bash $GITHUB_ACTION_PATH/scripts/setup-wordpress.sh
