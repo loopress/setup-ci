@@ -99,12 +99,12 @@ deploy:
 | `LOOPRESS_ENV` | Environment deploy jobs push to (`--env`) | `staging` |
 | `LOOPRESS_CONFIG` | File-type variable holding the export of one environment's config (not your whole `config.json`), required by deploy jobs | |
 | `LOOPRESS_TOKEN` | Loopress cloud token | |
-| `LOOPRESS_SKIP_DRIFT_GUARD` | Set to `1` to skip the pre-deploy drift guard for one run | |
+| `LOOPRESS_SKIP_DRIFT_GUARD` | Deprecated, does nothing and prints a warning. Pass `--overwrite` to `lps push` instead | |
 
 ### Available templates
 
 - `.loopress-test`: boots WordPress and runs `lps push`. Triggers on branches and merge requests.
-- `.loopress-deploy`: deploys to a real site: drift guard, `lps push --env $LOOPRESS_ENV --yes`, then `lps diff` to verify. The site's URL and credentials come from `LOOPRESS_CONFIG`: configure the project once on your machine (`lps project config`), then store a copy of your `~/.loopress/config.json` reduced to that one project and that one environment (same shape as [`templates/loopress-config.json`](templates/loopress-config.json): `currentProject`, `projects.<id>.environments.<name>` with its `url` and `appPassword`) as a File-type CI/CD variable. It uses `resource_group: loopress-$LOOPRESS_ENV`, so two pipelines never deploy to the same environment at once.
+- `.loopress-deploy`: deploys to a real site: `lps push --env $LOOPRESS_ENV --yes`, then `lps diff` to verify. The site's URL and credentials come from `LOOPRESS_CONFIG`: configure the project once on your machine (`lps project config`), then store a copy of your `~/.loopress/config.json` reduced to that one project and that one environment (same shape as [`templates/loopress-config.json`](templates/loopress-config.json): `currentProject`, `projects.<id>.environments.<name>` with its `url` and `appPassword`) as a File-type CI/CD variable. It uses `resource_group: loopress-$LOOPRESS_ENV`, so two pipelines never deploy to the same environment at once.
   Since CLI 0.36 every environment needs a `type` (`local`, `staging` or `production`): if that copy predates it, deploy jobs fail with `Environment "..." has no type`. Re-run `lps project config` on that machine, then update the variable.
 - `.loopress-preview`: on merge requests, `lps diff --env $LOOPRESS_ENV --json` prints what the change would do to the environment. It never fails and posts no comment; it needs only `LOOPRESS_CONFIG`.
 
@@ -115,13 +115,9 @@ preview:
     LOOPRESS_ENV: "production"
 ```
 
-### Drift guard
+### Changes made on the site outside Loopress
 
-Before pushing, `scripts/drift-guard.sh` fails the deploy when it would overwrite an edit made on the site outside the repo. A CI push has no previous snapshot, so the guard compares the site with the previous commit (`$CI_COMMIT_BEFORE_SHA`, checked out in a temporary `git worktree`) and with the commit being deployed, and blocks only on ids that differ from both. The message names them: `lps pull` them into the repo first.
-
-- No previous commit (first push, new branch) or one that cannot be fetched: the guard is skipped with a warning.
-- A comparison that is inconclusive only warns.
-- It assumes the previous commit was deployed: after a failed or skipped deploy it can raise a false alarm. Set the CI variable `LOOPRESS_SKIP_DRIFT_GUARD=1` to skip it for one run.
+The CLI refuses to overwrite a change made on the site outside Loopress: pass `--overwrite` to go on.
 
 ### Restoring between groups of tests
 
@@ -140,7 +136,7 @@ test:
 
 ## GitHub Actions deploy
 
-`loopress/setup-ci/deploy` does the whole deploy, in the same order as the GitLab `.loopress-deploy`: install the CLI, restore the site credentials, run the drift guard (with `github.event.before` as baseline, fetched by the action when the checkout is shallow), `lps push --env <env> --yes`, then `lps diff --env <env> --json` to verify. The action uses the Node.js of the runner and fails early if it is older than 22, so select it with `actions/setup-node` first. `concurrency` keeps two runs from deploying to the same environment at once.
+`loopress/setup-ci/deploy` does the whole deploy, in the same order as the GitLab `.loopress-deploy`: install the CLI, restore the site credentials, `lps push --env <env> --yes`, then `lps diff --env <env> --json` to verify. The action uses the Node.js of the runner and fails early if it is older than 22, so select it with `actions/setup-node` first. `concurrency` keeps two runs from deploying to the same environment at once.
 
 ```yaml
 name: Deploy
@@ -173,8 +169,7 @@ jobs:
 | `env` | Environment to deploy to (`--env`) | required |
 | `config` | The `config.json` export of that one environment (same shape as [`templates/loopress-config.json`](templates/loopress-config.json)), stored as a secret | required |
 | `token` | `LOOPRESS_TOKEN`, only for best-effort cloud features | |
-| `cli-version` | Version of `@loopress/cli` to install | `latest` |
-| `skip-drift-guard` | `true` skips the drift guard for one run | `false` |
+| `cli-version` | Version of `@loopress/cli` to install, 0.38.0 or later | `latest` |
 
 The action passes `--yes` because the job is the confirmation: put the job behind a GitHub `environment` with required reviewers (`environment: production` above) so a person approves every production deploy.
 

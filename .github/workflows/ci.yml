@@ -24,15 +24,6 @@ jobs:
       - name: Check loopress-config.json template against the global-config schema
         run: npm run check:config-template
 
-  drift-guard:
-    name: Drift guard script tests
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Run drift-guard.test.sh
-        run: bash scripts/drift-guard.test.sh
-
   # Runs deploy/action.yml end to end against the WordPress the main action boots on the runner:
   # no real site and no secret needed.
   deploy-action:
@@ -63,15 +54,11 @@ jobs:
       - name: Use the test project as the repository root
         run: cp -R test/deploy-project/. .
 
-      # The site is fresh, so the previous commit was never deployed to it: the drift guard would
-      # report everything that commit had as an outside edit (its documented false alarm). The
-      # guard has its own tests (drift-guard job); here it checks the skip input instead.
       - name: Deploy
         uses: ./deploy
         with:
           env: local
           config: ${{ steps.config.outputs.json }}
-          skip-drift-guard: "true"
 
       - name: The pushed option is on the site
         run: |

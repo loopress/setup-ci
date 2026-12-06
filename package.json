@@ -8,7 +8,6 @@
   },
   "scripts": {
     "check:config-template": "bash scripts/check-config-template.sh",
-    "test:drift-guard": "bash scripts/drift-guard.test.sh",
     "test:resolve-wp-image": "bash scripts/resolve-wp-image.test.sh"
   }
 }
