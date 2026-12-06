@@ -19,10 +19,11 @@ steps:
 |---|---|---|
 | `wp-version` | WordPress version, for example `6.6`. Falls back to `runtime.wordpress` in `loopress.json`, then `latest` | |
 | `php-version` | PHP version, for example `8.1`. Falls back to `runtime.php` in `loopress.json`, then the image's PHP | |
-| `site-id` | Loopress site ID | `ci` |
+| `project-id` | Loopress project ID | `ci` |
+| `site-id` | Deprecated alias of `project-id`, prints a warning | |
 | `port` | WordPress port on the runner | `8080` |
 | `install-cli` | Install `@loopress/cli` globally. Set to `false` to skip it (saves about 11 s) when the CLI is already available | `true` |
-| `token` | Loopress cloud token, exported as `LOOPRESS_TOKEN` for the following steps | |
+| `token` | Loopress account token, exported as `LOOPRESS_TOKEN` for the following steps | |
 
 ### Output
 
@@ -98,7 +99,7 @@ deploy:
 | `LOOPRESS_INSTALL_CLI` | Set to `false` to skip `npm install -g @loopress/cli` | `true` |
 | `LOOPRESS_ENV` | Environment deploy jobs push to (`--env`) | `staging` |
 | `LOOPRESS_CONFIG` | File-type variable holding the export of one environment's config (not your whole `config.json`), required by deploy jobs | |
-| `LOOPRESS_TOKEN` | Loopress cloud token | |
+| `LOOPRESS_TOKEN` | Loopress account token | |
 | `LOOPRESS_SKIP_DRIFT_GUARD` | Deprecated, does nothing and prints a warning. Pass `--overwrite` to `lps push` instead | |
 
 ### Available templates

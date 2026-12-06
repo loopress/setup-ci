@@ -13,7 +13,7 @@ inputs:
     description: "Content of the config.json export of this one environment (store it as a secret, e.g. secrets.LOOPRESS_CONFIG). It carries the site's URL and credentials."
     required: true
   token:
-    description: "Loopress cloud token, exported as LOOPRESS_TOKEN. Optional: no token is required to push. Only used by best-effort cloud features."
+    description: "Loopress account token, exported as LOOPRESS_TOKEN. Optional: no token is required to push. Only used by best-effort cloud features."
     required: false
   cli-version:
     description: "Version of @loopress/cli to install."
