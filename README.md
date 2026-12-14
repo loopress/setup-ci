@@ -23,7 +23,8 @@ steps:
 | `site-id` | Deprecated alias of `project-id`, prints a warning | |
 | `port` | WordPress port on the runner | `8080` |
 | `install-cli` | Install `@loopress/cli` globally. Set to `false` to skip it (saves about 11 s) when the CLI is already available | `true` |
-| `token` | Loopress account token, exported as `LOOPRESS_TOKEN` for the following steps | |
+| `account-token` | Loopress account token, exported as `LOOPRESS_ACCOUNT_TOKEN` (and `LOOPRESS_TOKEN`, for CLIs released before the rename) for the following steps | |
+| `token` | Deprecated alias of `account-token`, prints a warning | |
 
 ### Output
 
@@ -42,7 +43,7 @@ When `wp-version` or `php-version` is not set, the action reads `runtime` from `
   with:
     wp-version: "6.5"
     port: "9090"
-    token: ${{ secrets.LOOPRESS_TOKEN }}
+    account-token: ${{ secrets.LOOPRESS_ACCOUNT_TOKEN }}
 ```
 
 ### Restoring between groups of tests
@@ -99,7 +100,8 @@ deploy:
 | `LOOPRESS_INSTALL_CLI` | Set to `false` to skip `npm install -g @loopress/cli` | `true` |
 | `LOOPRESS_ENV` | Environment deploy jobs push to (`--env`) | `staging` |
 | `LOOPRESS_CONFIG` | File-type variable holding the export of one environment's config (not your whole `config.json`), required by deploy jobs | |
-| `LOOPRESS_TOKEN` | Loopress account token | |
+| `LOOPRESS_ACCOUNT_TOKEN` | Loopress account token | |
+| `LOOPRESS_TOKEN` | Deprecated name of `LOOPRESS_ACCOUNT_TOKEN`, still read by the CLI with a warning | |
 | `LOOPRESS_SKIP_DRIFT_GUARD` | Deprecated, does nothing and prints a warning. Pass `--overwrite` to `lps push` instead | |
 
 ### Available templates
@@ -169,7 +171,8 @@ jobs:
 |-------|-------------|---------|
 | `env` | Environment to deploy to (`--env`) | required |
 | `config` | The `config.json` export of that one environment (same shape as [`templates/loopress-config.json`](templates/loopress-config.json)), stored as a secret | required |
-| `token` | `LOOPRESS_TOKEN`, only for best-effort cloud features | |
+| `account-token` | `LOOPRESS_ACCOUNT_TOKEN`, only for best-effort cloud features | |
+| `token` | Deprecated alias of `account-token`, prints a warning | |
 | `cli-version` | Version of `@loopress/cli` to install, 0.38.0 or later | `latest` |
 
 The action passes `--yes` because the job is the confirmation: put the job behind a GitHub `environment` with required reviewers (`environment: production` above) so a person approves every production deploy.
@@ -180,9 +183,9 @@ A merge request or pull request preview is one step: `lps diff --env production 
 
 Only Loopress Full is preinstalled. Declare the other plugins your project needs (WPCode, ACF, WPForms, an SEO plugin...) in `loopress.json`: `lps push` installs them before pushing anything else, so the CI site matches your real one.
 
-## Token
+## Account token
 
-No token is required to push, in CI or to real sites. `LOOPRESS_TOKEN` is read only by best-effort cloud features (deployment record, publish). Get one at https://console.loopress.dev/tokens.
+No account token is required to push, in CI or to real sites. `LOOPRESS_ACCOUNT_TOKEN` is read only by best-effort cloud features (deployment record, publish). Create one in the console, under Settings, Account tokens. The old names (`LOOPRESS_TOKEN`, the `token` input) still work and print a deprecation warning.
 
 ## How it works
 

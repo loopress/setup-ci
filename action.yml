@@ -6,8 +6,11 @@ branding:
   color: "blue"
 
 inputs:
+  account-token:
+    description: "Loopress account token, exported as LOOPRESS_ACCOUNT_TOKEN (and LOOPRESS_TOKEN, for CLIs that predate the new name) for later steps. Optional: no token is required to push, in CI or to real sites. Only used by best-effort cloud features."
+    required: false
   token:
-    description: "Loopress account token, exported as LOOPRESS_TOKEN for later steps. Optional: no token is required to push, in CI or to real sites. Only used by best-effort cloud features."
+    description: "Deprecated, use `account-token`."
     required: false
   wp-version:
     description: "WordPress version (for example 6.6). Defaults to `runtime.wordpress` in loopress.json, then latest."
@@ -51,6 +54,11 @@ runs:
       shell: bash
       run: echo "::warning::The 'site-id' input is deprecated, use 'project-id' instead."
 
+    - name: Warn about deprecated token input
+      if: inputs.token != ''
+      shell: bash
+      run: echo "::warning::The 'token' input is deprecated, use 'account-token' instead."
+
     - name: Install WordPress
       shell: bash
       env:
@@ -65,14 +73,15 @@ runs:
       shell: bash
       run: echo "wp-url=http://localhost:${{ inputs.port }}" >> $GITHUB_OUTPUT
 
-    # The CLI reads LOOPRESS_TOKEN from the environment, and a composite step's own `env:` never
+    # The CLI reads LOOPRESS_ACCOUNT_TOKEN (LOOPRESS_TOKEN before the rename) from the environment, and a composite step's own `env:` never
     # reaches the caller's later steps, so it's exported through GITHUB_ENV instead.
     - name: Export token
       shell: bash
       env:
-        TOKEN: ${{ inputs.token }}
+        TOKEN: ${{ inputs.account-token || inputs.token }}
       run: |
         if [ -n "$TOKEN" ]; then
+          echo "LOOPRESS_ACCOUNT_TOKEN=$TOKEN" >> "$GITHUB_ENV"
           echo "LOOPRESS_TOKEN=$TOKEN" >> "$GITHUB_ENV"
         fi
 

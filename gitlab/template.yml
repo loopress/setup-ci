@@ -73,7 +73,8 @@ spec:
       CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/loopress"
       mkdir -p "$CONFIG_DIR"
       cp "$LOOPRESS_CONFIG" "$CONFIG_DIR/config.json"
-  # No LOOPRESS_TOKEN is required to push; it is only read by best-effort cloud features.
+  # No LOOPRESS_ACCOUNT_TOKEN is required to push; it is only read by best-effort cloud features.
+  # LOOPRESS_TOKEN is the deprecated name of the same variable: the CLI still reads it and warns.
   script:
     - '[ -z "$LOOPRESS_SKIP_DRIFT_GUARD" ] || echo "LOOPRESS_SKIP_DRIFT_GUARD no longer does anything: the CLI refuses to overwrite a change made on the site outside Loopress. Pass --overwrite to override it." >&2'
     - lps push --env "$LOOPRESS_ENV" --yes
