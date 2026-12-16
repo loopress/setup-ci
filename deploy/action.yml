@@ -12,8 +12,11 @@ inputs:
   config:
     description: "Content of the config.json export of this one environment (store it as a secret, e.g. secrets.LOOPRESS_CONFIG). It carries the site's URL and credentials."
     required: true
+  account-token:
+    description: "Loopress account token, exported as LOOPRESS_ACCOUNT_TOKEN (and LOOPRESS_TOKEN, for older CLIs). Optional: no token is required to push. Only used by best-effort cloud features."
+    required: false
   token:
-    description: "Loopress account token, exported as LOOPRESS_TOKEN. Optional: no token is required to push. Only used by best-effort cloud features."
+    description: "Deprecated, use `account-token`."
     required: false
   cli-version:
     description: "Version of @loopress/cli to install."
@@ -56,8 +59,13 @@ runs:
       shell: bash
       env:
         LOOPRESS_ENV: ${{ inputs.env }}
-        LOOPRESS_TOKEN: ${{ inputs.token }}
+        LOOPRESS_ACCOUNT_TOKEN: ${{ inputs.account-token || inputs.token }}
+        LOOPRESS_TOKEN: ${{ inputs.account-token || inputs.token }}
+        DEPRECATED_TOKEN_INPUT: ${{ inputs.token }}
       run: |
+        if [ -n "$DEPRECATED_TOKEN_INPUT" ]; then
+          echo "::warning::The 'token' input is deprecated, use 'account-token' instead."
+        fi
         if [ -n "${LOOPRESS_SKIP_DRIFT_GUARD:-}" ]; then
           echo "::warning::LOOPRESS_SKIP_DRIFT_GUARD no longer does anything: the CLI checks for changes made on the site outside Loopress. Pass --overwrite to override it."
         fi
